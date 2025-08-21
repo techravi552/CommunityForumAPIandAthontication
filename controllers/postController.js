@@ -3,43 +3,61 @@ import Post from "../models/Post.js";
 
 export const createPost = async (req, res) => {
   const { text } = req.body;
-  const newPost = new Post({ text });
+
+  const newPost = new Post({
+    text,
+    user: req.user.id, 
+  });
+
   await newPost.save();
-  res.status(201).json(newPost);
+  res.json(newPost);
 };
 
+
 export const getPostById = async (req, res) => {
-  const post = await Post.findById(req.params.postId);
+  const post = await Post.findById(req.params.postId).populate("user", "name email");
   if (!post) {
-    return res.status(404).json({ message: "Post not found" });
+    return res.json({ message: "Post not found" });
   }
   res.json(post);
 };
 
 export const getPosts = async (req, res) => {
-  const posts = await Post.find().sort({ createdAt: -1 });
+  const posts = await Post.find().populate("user", "name email").sort({ createdAt: -1 });
   res.json(posts);
 };
 
+
 export const updatePost = async (req, res) => {
   const { text } = req.body;
-  const post = await Post.findByIdAndUpdate(
-    req.params.postId,
-    { text },
-    { new: true }
-  );
+  const post = await Post.findById(req.params.postId);
 
   if (!post) {
-    return res.status(404).json({ message: "Post not found" });
+    return res.json({ message: "Post not found" });
   }
+
+
+  if (post.user.toString() !== req.user.id) {
+    return res.json({ message: "Not allowed" });
+  }
+
+  post.text = text;
+  await post.save();
   res.json(post);
 };
 
 
 export const deletePost = async (req, res) => {
-  const post = await Post.findByIdAndDelete(req.params.postId);
+  const post = await Post.findById(req.params.postId);
+
   if (!post) {
-    return res.status(404).json({ message: "Post not found" });
+    return res.json({ message: "Post not " })
   }
-  res.json({ message: "Post deleted successfully" });
+
+  if (post.user.toString() !== req.user.id) {
+    return res.json({ message: "Not allowed" })
+  }
+
+  await post.deleteOne();
+  res.json({ message: "Post deleted" })
 };

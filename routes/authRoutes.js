@@ -1,12 +1,11 @@
 import express from "express";
 import { registerUser, loginUser, getProfile } from "../controllers/authController.js";
-import { authMiddleware } from "../middleware/authMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/signup", registerUser);
-router.post("/login", loginUser);
-router.get("/profile", authMiddleware, getProfile);
+router.post("/signup", registerUser);  
+router.post("/login", loginUser);     
+router.get("/profile", protect, getProfile)
 
-// 👇 default export करना ज़रूरी है
 export default router;
